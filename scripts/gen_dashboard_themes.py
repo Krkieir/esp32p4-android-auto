@@ -145,7 +145,7 @@ def emit_screen(out, screen, fields):
         out.append(f"    w->music_tile = guider_ui.{screen}_music_info_tile;")
     elif f"{screen}_music_info" in fields:
         out.append(f"    w->music_tile = guider_ui.{screen}_music_info;")
-    elif ident == "Classic_Max":
+    elif ident in ("Classic_Max", "Classic_Max_KTM"):
         out.append("    /* Music tileview dynamically created between Speed and Max block */")
         out.append("    lv_coord_t w_w = (UI_W < 640) ? 260 : 434;")
         out.append("    lv_coord_t w_h = (UI_W < 640) ? 90 : 106;")

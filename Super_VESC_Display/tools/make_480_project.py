@@ -388,10 +388,12 @@ SQUARE_OVERRIDES = {
 
 # Which screens get which override group.
 SQUARE_OVERRIDE_SCREENS = {
-    "dashboard_Classic":     ["status_bar", "side_columns", "bottom_strip"],
-    "dashboard_Classic_Max": ["status_bar", "side_columns", "bottom_strip",
-                              "classic_max_row"],
-    "dashboard_Lamborghini": ["lambo_leds"],
+    "dashboard_Classic":         ["status_bar", "side_columns", "bottom_strip"],
+    "dashboard_Classic_Max":     ["status_bar", "side_columns", "bottom_strip",
+                                  "classic_max_row"],
+    "dashboard_Classic_Max_KTM": ["status_bar", "side_columns", "bottom_strip",
+                                  "classic_max_row"],
+    "dashboard_Lamborghini":     ["lambo_leds"],
 }
 
 

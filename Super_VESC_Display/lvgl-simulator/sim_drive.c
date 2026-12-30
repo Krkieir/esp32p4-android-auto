@@ -789,6 +789,12 @@ static void set_field(const char *name, const char *val)
     }
 }
 
+__attribute__((weak)) void notif_bridge_send_cmd(int op, unsigned int arg)
+{
+    (void)op;
+    (void)arg;
+}
+
 static void run_line(char *line)
 {
     char cmd[32];

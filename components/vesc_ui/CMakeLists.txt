@@ -74,7 +74,7 @@ endif()
 # subsets are regenerated from import/font/DSEG7Classic-Regular.ttf by
 # tools/regen_cockpit_fonts.py; add new sizes in both that JOBS list and
 # COCKPIT_FONT_NAMES. DSEG14 is not referenced by any screen and stays out.
-list(FILTER SVD_FONTS EXCLUDE REGEX "/lv_font_(Antonio_Regular|DSEG7Classic_Regular|DSEG14Classic_Regular)_[0-9]+\\.c$")
+list(FILTER SVD_FONTS EXCLUDE REGEX "/lv_font_(Antonio_Regular|DSEG7Classic_Regular|DSEG14Classic_Regular|KTM_Speed_Regular|KTM_Num|DINNext_Bold|DINNext_Medium|DINNext_Regular)_[0-9]+\\.c$")
 
 # Antonio@100 went with the Lamborghini / Supermoto concept screens — they were
 # its only users. Same route back as the DSEG fonts above: a job in
@@ -84,6 +84,10 @@ set(COCKPIT_FONT_NAMES
     lv_font_Antonio_Regular_50  lv_font_Antonio_Regular_40
     lv_font_Antonio_Regular_22  lv_font_Antonio_Regular_64
     lv_font_Antonio_Regular_32
+    lv_font_KTM_Speed_Regular_200
+    lv_font_KTM_Num_64  lv_font_KTM_Num_50  lv_font_KTM_Num_40  lv_font_KTM_Num_32  lv_font_KTM_Num_26
+    lv_font_DINNext_Bold_24  lv_font_DINNext_Bold_22  lv_font_DINNext_Bold_20
+    lv_font_DINNext_Medium_18  lv_font_DINNext_Regular_16  lv_font_DINNext_Regular_12  lv_font_DINNext_Regular_11
     # Amber dashboard's 7-segment numeric readouts (see tools/regen_cockpit_fonts.py).
     lv_font_DSEG7Classic_Regular_20  lv_font_DSEG7Classic_Regular_24
     lv_font_DSEG7Classic_Regular_32  lv_font_DSEG7Classic_Regular_50
@@ -143,6 +147,7 @@ idf_component_register(
 # must run only in the normal configure pass, after idf_component_register.
 set(_regen_tool  "${SVD_ROOT}/tools/regen_cockpit_fonts.py")
 set(_antonio_ttf "${SVD_ROOT}/import/font/Antonio-Regular.ttf")
+set(_ktm_ttf     "${SVD_ROOT}/import/font/KTM-Speed-Regular.ttf")
 # The IDF venv interpreter, not a bare `python3`/`python`: the former is absent
 # on Windows, the latter on stock macOS. ${_py} is the one that exists wherever
 # export.sh/export.bat has run.
@@ -154,7 +159,7 @@ add_custom_command(
     COMMAND "${_py}" "${_regen_tool}"
             --out-dir "${COCKPIT_FONT_DIR}"
             --fallback-from "${SVD_ROOT}/generated/guider_fonts"
-    DEPENDS "${_antonio_ttf}" "${_regen_tool}"
+    DEPENDS "${_antonio_ttf}" "${_ktm_ttf}" "${_regen_tool}"
     COMMENT "Subsetting cockpit Antonio fonts -> ${COCKPIT_FONT_DIR}"
     VERBATIM)
 

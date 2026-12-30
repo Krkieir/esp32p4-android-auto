@@ -40,6 +40,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TTF = os.path.join(ROOT, "import", "font", "Antonio-Regular.ttf")
 # DSEG7 Classic — 7-segment numeric readouts for the amber dashboard theme.
 DSEG7_TTF = os.path.join(ROOT, "import", "font", "DSEG7Classic-Regular.ttf")
+# KTM Speed — speed readout for KTM dashboard theme.
+KTM_TTF = os.path.join(ROOT, "import", "font", "KTM-Speed-Regular.ttf")
+DIN_BOLD = os.path.join(ROOT, "import", "font", "dinnextltpro-bold.ttf")
+DIN_MEDIUM = os.path.join(ROOT, "import", "font", "dinnextltpro-medium.ttf")
+DIN_REGULAR = os.path.join(ROOT, "import", "font", "dinnextltpro-regular.ttf")
 # DSEG7 is back for the amber dashboard's numeric readouts; only the five sizes
 # that screen uses are subset (the full GUI Guider exports overflow the OTA
 # slot). DSEG14 is currently unused. Keep the DSEG7 jobs below in sync with
@@ -99,6 +104,38 @@ JOBS = [
     ("lv_font_DSEG7Classic_Regular_120", 120, "0x20,0x2D,0x2E,0x30-0x3A", DSEG7_TTF),
     ("lv_font_DSEG7Classic_Regular_140", 140, "0x20,0x2D,0x2E,0x30-0x3A", DSEG7_TTF),
     ("lv_font_DSEG7Classic_Regular_160", 160, "0x20,0x2D,0x2E,0x30-0x3A", DSEG7_TTF),
+
+    # ── KTM / KISKA dashboard fonts ──
+    # Numbers (digits 0-9 & N from KTM-Speed, symbols & letters from DIN Next Bold)
+    ("lv_font_KTM_Speed_Regular_200", 200, [(KTM_TTF, "0x20,0x30-0x39,0x4E")]),
+    ("lv_font_KTM_Num_64", 64, [
+        (KTM_TTF, "0x30-0x39,0x4E"),
+        (DIN_BOLD, "0x20,0x25,0x2D,0x2E,0x2F,0x3A,0x41-0x4D,0x4F-0x5A,0x6B,0x76,0x77,0xB0"),
+    ]),
+    ("lv_font_KTM_Num_50", 50, [
+        (KTM_TTF, "0x30-0x39,0x4E"),
+        (DIN_BOLD, "0x20,0x2D,0x2E"),
+    ]),
+    ("lv_font_KTM_Num_40", 40, [
+        (KTM_TTF, "0x30-0x39,0x4E"),
+        (DIN_BOLD, "0x20-0x2F,0x3A-0x4D,0x4F-0x5A,0xB0,0xB7"),
+    ]),
+    ("lv_font_KTM_Num_32", 32, [
+        (KTM_TTF, "0x30-0x39,0x4E"),
+        (DIN_BOLD, "0x20-0x2F,0x3A-0x4D,0x4F-0x5A,0xB0,0xB7"),
+    ]),
+    ("lv_font_KTM_Num_26", 26, [
+        (KTM_TTF, "0x30-0x39,0x4E"),
+        (DIN_BOLD, "0x20-0x2F,0x3A-0x4D,0x4F-0x5A,0xB0,0xB7"),
+    ]),
+    # Text / Labels / UI (DIN Next LT Pro)
+    ("lv_font_DINNext_Bold_24", 24, [(DIN_BOLD, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Bold_22", 22, [(DIN_BOLD, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Bold_20", 20, [(DIN_BOLD, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Medium_18", 18, [(DIN_MEDIUM, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Regular_16", 16, [(DIN_REGULAR, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Regular_12", 12, [(DIN_REGULAR, "0x20-0x7E,0xB0,0xB7")]),
+    ("lv_font_DINNext_Regular_11", 11, [(DIN_REGULAR, "0x20-0x7E,0xB0,0xB7")]),
 ]
 
 def find_npx() -> str | None:
@@ -128,37 +165,46 @@ def find_npx() -> str | None:
 NPX = find_npx()
 
 
-def run_one(name: str, size: int, ranges: str, ttf: str, out_dir: str) -> bool:
+def run_one(name: str, size: int, specs, out_dir: str) -> bool:
     out_path = os.path.join(out_dir, f"{name}.c")
     compress = size >= COMPRESS_MIN_PX
     cmd = [
         NPX, "--yes", "lv_font_conv",
-        "--font", ttf,
         "--size", str(size),
         "--bpp", "4",
         # big fonts: RLE-compressed (lv_font_conv default); small ones: raw
         *([] if compress else ["--no-compress"]),
         "--format", "lvgl",
         "--lv-include", "lvgl.h",
-        "--range", ranges,
-        "-o", out_path,
     ]
-    print(f"[i] generating {name} (size={size}, range={ranges}, "
-          f"compress={'yes' if compress else 'no'})")
-    print("   $", " ".join(cmd))
+    if isinstance(specs, (list, tuple)) and specs and isinstance(specs[0], (list, tuple)):
+        for ttf, ranges in specs:
+            cmd.extend(["--font", ttf, "--range", ranges])
+        spec_desc = f"merged {len(specs)} fonts"
+    elif isinstance(specs, (list, tuple)) and len(specs) == 2 and isinstance(specs[0], str) and isinstance(specs[1], str):
+        # (ranges, ttf)
+        ranges, ttf = specs
+        cmd.extend(["--font", ttf, "--range", ranges])
+        spec_desc = f"range={ranges}"
+    else:
+        raise ValueError(f"Unknown font spec: {specs}")
+
+    cmd.extend(["-o", out_path])
+    print(f"[i] generating {name} (size={size}, {spec_desc}, "
+          f"compress={'yes' if compress else 'no'})", flush=True)
     # npx spawns child node — that one also needs to be on PATH (homebrew/usr/local).
     env = os.environ.copy()
     npx_dir = os.path.dirname(NPX)
-    if npx_dir not in env.get("PATH", "").split(":"):
-        env["PATH"] = npx_dir + ":" + env.get("PATH", "")
+    if npx_dir not in env.get("PATH", "").split(os.pathsep):
+        env["PATH"] = npx_dir + os.pathsep + env.get("PATH", "")
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
     if res.returncode != 0:
         sys.stderr.write(res.stdout)
         sys.stderr.write(res.stderr)
-        print(f"[err] {name} failed (exit {res.returncode})", file=sys.stderr)
+        print(f"[err] {name} failed (exit {res.returncode})", file=sys.stderr, flush=True)
         return False
     sz = os.path.getsize(out_path)
-    print(f"[ok] {name} -> {sz/1024:.1f} KB")
+    print(f"[ok] {name} -> {sz/1024:.1f} KB", flush=True)
     return True
 
 
@@ -194,7 +240,14 @@ def main() -> int:
     out_dir = os.path.abspath(args.out_dir)
     os.makedirs(out_dir, exist_ok=True)
 
-    for _ttf in {j[3] for j in JOBS}:
+    all_ttfs = set()
+    for item in JOBS:
+        if len(item) == 4:
+            all_ttfs.add(item[3])
+        elif len(item) == 3:
+            for ttf, _ in item[2]:
+                all_ttfs.add(ttf)
+    for _ttf in all_ttfs:
         if not os.path.isfile(_ttf):
             print(f"[err] missing {_ttf}", file=sys.stderr)
             return 1
@@ -208,8 +261,13 @@ def main() -> int:
         return 1
 
     ok = True
-    for name, size, rng, ttf in JOBS:
-        ok = run_one(name, size, rng, ttf, out_dir) and ok
+    for item in JOBS:
+        if len(item) == 4:
+            name, size, rng, ttf = item
+            ok = run_one(name, size, (rng, ttf), out_dir) and ok
+        else:
+            name, size, specs = item
+            ok = run_one(name, size, specs, out_dir) and ok
     if not ok:
         # A real tooling error. In a build (fallback-from set) keep going with the
         # committed subsets so the firmware still links; manual runs fail.

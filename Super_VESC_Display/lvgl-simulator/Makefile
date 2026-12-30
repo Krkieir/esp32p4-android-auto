@@ -62,8 +62,8 @@ endif
 # Mirror the firmware's compile definitions (components/vesc_ui/CMakeLists.txt)
 # so the simulator shows what the device shows. Without ENABLE_WALL_CLOCK the
 # dashboard draws a clock the firmware hides, and every screenshot lies about
-# how crowded the status bar is.
-CFLAGS += -DLV_CONF_INCLUDE_SIMPLE=1 -DENABLE_WALL_CLOCK=0 -DSVD_WIDE_UI=1 $(EXTRA_CFLAGS)
+# how crowded the status bar is. SVD_WIDE_UI is only for wide (800x480) panels.
+CFLAGS += -DLV_CONF_INCLUDE_SIMPLE=1 -DENABLE_WALL_CLOCK=0 $(EXTRA_CFLAGS)
 
 #Collect the files to compile
 -include $(LVGL_DIR)/$(LVGL_DIR_NAME)/lvgl.mk
@@ -75,7 +75,9 @@ CFLAGS += -DLV_CONF_INCLUDE_SIMPLE=1 -DENABLE_WALL_CLOCK=0 -DSVD_WIDE_UI=1 $(EXT
 # resolution.
 -include $(PRJ_DIR)/generated/generated.mk
 SCREENS_DIR ?= $(PRJ_DIR)
-ifneq ($(SCREENS_DIR),$(PRJ_DIR))
+ifeq ($(SCREENS_DIR),$(PRJ_DIR))
+CFLAGS += -DSVD_WIDE_UI=1
+else
 GEN_CSRCS := $(filter-out $(notdir $(wildcard $(PRJ_DIR)/generated/*.c)),$(GEN_CSRCS))
 GEN_CSRCS += $(notdir $(wildcard $(SCREENS_DIR)/generated/*.c))
 DEPPATH += --dep-path $(SCREENS_DIR)/generated
@@ -84,6 +86,9 @@ VPATH := $(SCREENS_DIR)/generated:$(VPATH)
 CFLAGS := "-I$(SCREENS_DIR)/generated" $(CFLAGS)
 endif
 -include $(PRJ_DIR)/custom/custom.mk
+ifneq ($(SCREENS_DIR),$(PRJ_DIR))
+GEN_CSRCS := $(filter-out theme_dashboard_amber.c theme_arc.c,$(GEN_CSRCS))
+endif
 
 # Real device screens on the host, with a fake backend (see sim_backend.mk).
 ifeq ($(SIM_SHIM),1)
@@ -147,6 +152,12 @@ endif
 # monitor header files
 -include $(DEPS)
 
+ifeq ($(OS),Windows_NT)
+PYTHON ?= py -3
+else
+PYTHON ?= python3
+endif
+
 # Prepare GUI Guider artefacts for Cockpit:
 #  1) regen_cockpit_fonts.py - trim Antonio_Regular@{220,64,32} to the range
 #     we actually need (otherwise Antonio@220 is ~10MB and bitmap_index
@@ -155,14 +166,14 @@ endif
 #     that hide the blue textarea cursor and disable widget dragging.
 # Both scripts are idempotent.
 regen_fonts:
-	@python3 $(PRJ_DIR)/tools/regen_cockpit_fonts.py
-	@python3 $(PRJ_DIR)/tools/patch_cockpit_dashboard.py
+	@$(PYTHON) $(PRJ_DIR)/tools/regen_cockpit_fonts.py
+	@$(PYTHON) $(PRJ_DIR)/tools/patch_cockpit_dashboard.py
 
 GENTHEME_TOOL := $(PRJ_DIR)/../scripts/gen_dashboard_themes.py
 # Depends on the generator too, matching the firmware's add_custom_command —
 # editing the naming convention has to regenerate even when no screen changed.
 $(THEMES_AUTO): $(SCREENS_DIR)/generated/gui_guider.h $(GENTHEME_TOOL)
-	@python3 $(GENTHEME_TOOL) --header $< --out $@
+	@$(PYTHON) $(GENTHEME_TOOL) --header $< --out $@
 
 # CSRCS names the file relatively, so the pattern rule builds a target make does
 # not identify with the absolute path above — without this the registrar would

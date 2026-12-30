@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 160 px
  * Bpp: 4
- * Opts: --font C:\Users\payal\work\esp32p4-android-auto\Super_VESC_Display\import\font\DSEG7Classic-Regular.ttf --size 160 --bpp 4 --format lvgl --lv-include lvgl.h --range 0x20,0x2D,0x2E,0x30-0x3A -o C:\Users\payal\work\esp32p4-android-auto\Super_VESC_Display\generated\guider_fonts\lv_font_DSEG7Classic_Regular_160.c
+ * Opts: --size 160 --bpp 4 --format lvgl --lv-include lvgl.h --font D:\git\esp32p4-android-auto\Super_VESC_Display\import\font\DSEG7Classic-Regular.ttf --range 0x20,0x2D,0x2E,0x30-0x3A -o D:\git\esp32p4-android-auto\Super_VESC_Display\generated\guider_fonts\lv_font_DSEG7Classic_Regular_160.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
